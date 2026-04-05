@@ -1,0 +1,30 @@
+name: Build Tailscale
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+
+      - name: Clone and build Tailscale
+        run: |
+          git clone --depth 1 https://github.com/tailscale/tailscale.git /tmp/tailscale
+          cd /tmp/tailscale
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o $GITHUB_WORKSPACE/bin/tailscale ./cmd/tailscale
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o $GITHUB_WORKSPACE/bin/tailscaled ./cmd/tailscaled
+          chmod +x $GITHUB_WORKSPACE/bin/tailscale $GITHUB_WORKSPACE/bin/tailscaled
+
+      - name: Commit binaries
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bin/tailscale bin/tailscaled
+          git commit -m "build: tailscale linux/amd64 $(date -u +%Y-%m-%d)"
+          git push
